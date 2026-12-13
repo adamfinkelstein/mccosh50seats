@@ -12,6 +12,8 @@ import argparse, random, re
 from pathlib import Path
 from faker import Faker
 
+NOTICE = "All student names and NetIDs are fake, just for illustrative purposes."
+
 def read_ids(path):
     out = []
     for line in open(path, encoding="utf-8"):
@@ -42,6 +44,7 @@ def main():
                          ("lefty.txt", "netids of students who need a left-handed desk (FAKE DATA)")):
         rows = [f"# {header}"] + [f"{mapping[n][0]}    # {mapping[n][1]} {mapping[n][2]}" for n in read_ids(real / name)]
         (out / name).write_text("\n".join(rows) + "\n", encoding="utf-8")
+    (out / "notice.txt").write_text(NOTICE + "\n", encoding="utf-8")   # printed in red on the handout tables
     print(f"wrote fake data for {len(lines)} students -> {out}")
 
 if __name__ == "__main__":

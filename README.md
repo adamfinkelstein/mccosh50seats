@@ -71,6 +71,7 @@ Inputs (in a data directory such as `data/sample/` or `data/real/`):
 | `enroll.txt` | `YY/Last/First/Precept/netid/ID/` per line |
 | `accommodations.txt` | netids of students taking the exam elsewhere (`extra_room` in the config), one per line, `#` comments |
 | `lefty.txt` | netids of students who need a left-handed desk |
+| `notice.txt` | optional; printed in red under the handout's table subtitles (`data/sample/` uses it to say the names are fake) |
 
 Steps (each script takes `--data DIR` and optional `--out DIR`, default `output/<data dir name>/`):
 
@@ -102,7 +103,8 @@ plan seats, with 30 aisle-end repeats.
 ### Outputs
 
 * `handout.pdf`: course header; overall chart; assigned-seats chart (left-handed desks inverted:
-  assigned in color, unused in gray); all students by name; all students by seat.
+  assigned in color, unused in gray); all students by name; all students by seat; one example seat
+  chart per section (seats picked with the config seed).
 * `seat_charts.pdf`: overall chart, left-handed map, and one page per seat (bookmarked by section).
 * `seat_pdfs.zip`: one Letter-size PDF per seat, `<seat_id>.pdf`, e.g. for emailing each student their seat.
 
