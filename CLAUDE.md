@@ -35,7 +35,8 @@ re-extraction left `room/seats.csv` byte-identical. It is on GitHub as `adamfink
    - `seats used: 222 (need 222)  left-handed desks used: 14  aisle-end repeats: 30  seats given up: 1  'avoid' rows left empty`
    - `wrote 3 charts and 222 seat charts` with **no** `WARNING` line
    - `handout.pdf (18 pages), seat_charts.pdf (224 pages), seat_pdfs.zip (222 files)`
-6. If `data/real/` contains `enroll.txt`, `accommodations.txt` and `lefty.txt`, also run
+6. (Historical: since 2026-12-14 the real midterm files are named `enroll1.txt` / `accommodations1.txt`;
+   see `data/real/README.md`.) If `data/real/` contains `enroll.txt`, `accommodations.txt` and `lefty.txt`, also run
    `python run_pipeline.py --data data/real`. The summary numbers should match step 5 (same
    class structure), with real names in `output/real/`.
 7. If the drawing is present, `python run_pipeline.py --room --skip-pdfs` re-extracts the seats first;
@@ -78,6 +79,7 @@ two charts, tables by name and by seat, then one example seat chart per section)
 ```
 room/        component 1 (McCosh 50 specific): extract_seats.py, room_config.toml, seats.csv, room_geometry.json
 exam/        component 2: build_students, plan_seats, assign_seats, make_charts, make_pdfs, exam_config.toml
+             final exam: final_config.toml + shuffle_midterm_final.py (see FINAL_EXAM_NOTES.md)
 common/      charts.py: shared SVG rendering (seat chart, highlight callouts)
 tools/       make_fake_data.py
 data/sample/ fake inputs (committed)    data/real/ real inputs (ignored)

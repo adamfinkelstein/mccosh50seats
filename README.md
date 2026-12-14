@@ -70,7 +70,7 @@ Inputs (in a data directory such as `data/sample/` or `data/real/`):
 |---|---|
 | `enroll.txt` | `YY/Last/First/Precept/netid/ID/` per line |
 | `accommodations.txt` | netids of students taking the exam elsewhere (`extra_room` in the config), one per line, `#` comments |
-| `lefty.txt` | netids of students who need a left-handed desk |
+| `lefty.txt` | netids of students who need a left-handed desk (a student also in `accommodations.txt` goes to the extra room) |
 | `notice.txt` | optional; printed in red under the handout's table subtitles (`data/sample/` uses it to say the names are fake) |
 
 Steps (each script takes `--data DIR` and optional `--out DIR`, default `output/<data dir name>/`):
@@ -109,6 +109,22 @@ plan seats, with 30 aisle-end repeats.
 * `seat_pdfs.zip`: one Letter-size PDF per seat, `<seat_id>.pdf`, e.g. for emailing each student their seat.
 
 All pages are US Letter portrait with 1/2" margins.
+
+## Re-seating for a later exam (Fall 2026 final)
+
+`exam/final_config.toml` + `exam/shuffle_midterm_final.py` re-seat the midterm class: left-handed
+desks as before, ML-12-D left empty (`excluded_seats`), students on the front lists in main rows 2..n
+(accommodations take priority over the front lists),
+and everyone who sat in the balcony at the midterm moved to the main floor. Inputs (in `data/real/`):
+`enroll2.txt`, `accommodations2.txt`, `lefty.txt`, `midterm_roster_seated.csv`, `final-front-*.txt`
+(the midterm's are `enroll1.txt` and `accommodations1.txt`). Extra room for the final: McCosh 60.
+
+```bash
+python run_pipeline.py --data data/real --config exam/final_config.toml   # -> output/real-final/
+```
+
+Every script accepts `--config`; a config can set `out_suffix` (output folder) and `assign` (the
+assignment step). Details and open questions: `FINAL_EXAM_NOTES.md`.
 
 ## A new exam: checklist
 

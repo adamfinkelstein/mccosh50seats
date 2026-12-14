@@ -5,17 +5,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))           # so `import common.charts` works when run as a script
 
+CONFIG = ROOT / "exam" / "exam_config.toml"   # replaced by --config (see args)
+
+def resolve(path):
+    return Path(path) if Path(path).is_absolute() else ROOT / path
+
 def load_config():
-    return tomllib.load(open(ROOT / "exam" / "exam_config.toml", "rb"))
+    return tomllib.load(open(CONFIG, "rb"))
 
 def args(description):
     p = argparse.ArgumentParser(description=description)
     p.add_argument("--data", default="data/sample", help="input directory (default: data/sample)")
-    p.add_argument("--out", default=None, help="output directory (default: output/<name of data dir>)")
+    p.add_argument("--out", default=None, help="output directory (default: output/<name of data dir><out_suffix>)")
+    p.add_argument("--config", default=None, help="exam config (default: exam/exam_config.toml)")
     a = p.parse_args()
-    a.data = (ROOT / a.data) if not Path(a.data).is_absolute() else Path(a.data)
-    a.out = Path(a.out) if a.out else ROOT / "output" / a.data.name
-    if not a.out.is_absolute(): a.out = ROOT / a.out
+    global CONFIG
+    if a.config: CONFIG = resolve(a.config)
+    a.data = resolve(a.data)
+    a.out = resolve(a.out) if a.out else ROOT / "output" / (a.data.name + load_config()["exam"].get("out_suffix", ""))
     a.out.mkdir(parents=True, exist_ok=True)
     return a
 

@@ -8,7 +8,8 @@ Inputs (in the data directory; names set in exam/exam_config.toml):
   accommodations.txt  netids of students taking the exam in the extra room
   lefty.txt           netids of students who need a left-handed desk
 Output: <out>/students.csv with columns netid,last,first,precept,year,Special
-  (Special is "", "Left" or "Accom"). Stops with an error on any inconsistency.
+  (Special is "", "Left" or "Accom"). Accommodations take priority: a student on both lists is
+  "Accom" (no desk needed in the room), with a NOTE. Stops with an error on any other inconsistency.
 """
 import csv, collections, sys
 from settings import args, load_config
@@ -41,15 +42,16 @@ def main():
         d = [n for n, c in collections.Counter(ids).items() if c > 1]
         if d: errors.append(f"{label} list repeats netids: {d}")
     both = sorted(set(acc) & set(left))
-    if both: errors.append(f"netids in both accommodations and lefty lists: {both} (an Accom student needs no desk here)")
     if errors:
         sys.exit("ERROR building students.csv:\n  " + "\n  ".join(errors))
     for n in acc: by_id[n]["Special"] = "Accom"
-    for n in left: by_id[n]["Special"] = "Left"
+    for n in left:
+        if n not in acc: by_id[n]["Special"] = "Left"
+    for n in both: print(f"NOTE: {n} is on both the accommodations and lefty lists: takes the exam in the extra room")
     with open(a.out / "students.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["netid", "last", "first", "precept", "year", "Special"])
         w.writeheader(); w.writerows(students)
-    print(f"students: {len(students)}  accommodations: {len(acc)}  left-handed: {len(left)}  "
+    print(f"students: {len(students)}  accommodations: {len(acc)}  left-handed: {len(set(left) - set(acc))}  "
           f"to seat in the room: {len(students) - len(acc)}  -> {a.out / 'students.csv'}")
 
 if __name__ == "__main__":

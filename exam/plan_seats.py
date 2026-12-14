@@ -8,7 +8,8 @@ Writes <out>/exam_plan.csv: the room seat table plus a boolean `exam_plan` colum
 
 Rules (see exam_config.toml): strict every-other-seat patterns in every row; exactly as many
 left-handed desks as left-handed students; reserved rows unused; "avoid" rows unused if the
-room still fits everyone; fixed patterns honored. Among valid plans, minimize aisle-end repeats
+room still fits everyone; fixed patterns honored; excluded seats never used; keep_empty seats
+always in the plan, as spares on top of the students (no one is assigned to them). Among valid plans, minimize aisle-end repeats
 between consecutive rows, then minimize seats given up. Solved exactly by dynamic programming
 over the rows of each section, then combining sections.
 """
@@ -19,7 +20,9 @@ from settings import args, load_config, room_seats
 def solve(df, P, n_lefty, need, avoid):
     booth = set(P["booth_split_rows"])
     fixed = {(f["section"], f["row"], f["group"]): f["side"] for f in P.get("fixed_patterns", [])}
-    reserved = [(r["level"], r["row"]) for r in P.get("reserved_rows", [])]
+    banned = set(df.index[df.seat_id.isin(P.get("excluded_seats", []))])
+    required = set(df.index[df.seat_id.isin(P.get("keep_empty", []))])
+    reserved = [(r.get("section", r.get("level")), r["row"]) for r in P.get("reserved_rows", [])]   # a level or one section
     avoid_set = {(r["section"], r["row"]) for r in P.get("avoid_rows_if_possible", [])} if avoid else set()
     def excluded(sec, row):
         return any(sec.startswith(lv) and row == r for lv, r in reserved) or (sec, row) in avoid_set
@@ -43,6 +46,8 @@ def solve(df, P, n_lefty, need, avoid):
             if n % 2 == 1:   # odd row may leave its first aisle seat empty (costs one seat)
                 ix2 = ix[1:]
                 out.append(dict(name="O-", idx=[g.index[i] for i in ix2], k=int(sum(lh[i] for i in ix2)), loss=1, ends={ends[1]}))
+        out = [o for o in out if not banned & set(o["idx"]) and required & set(g.index) <= set(o["idx"])]
+        if not out: sys.exit(f"ERROR: excluded_seats / keep_empty leave no every-other pattern for {sec} row {row} {gname}")
         return out
 
     capacity = 0; tables = {}
@@ -99,6 +104,8 @@ def main():
     a = args(__doc__.splitlines()[0]); P = load_config()["plan"]
     df = room_seats(); st = pd.read_csv(a.out / "students.csv", dtype=str, keep_default_na=False)
     n_lefty = int((st.Special == "Left").sum()); need = int((st.Special != "Accom").sum())
+    spare = P.get("keep_empty", []); need += len(spare)
+    if df[df.seat_id.isin(spare)].left_handed.any(): sys.exit(f"ERROR: keep_empty must not include left-handed desks: {spare}")
     if n_lefty > int(df.left_handed.sum()): sys.exit(f"ERROR: {n_lefty} left-handed students but only {int(df.left_handed.sum())} left-handed desks")
     res = solve(df, P, n_lefty, need, avoid=True); used_avoid_rows = False
     if res is None:
@@ -107,9 +114,11 @@ def main():
         sys.exit(f"ERROR: no valid plan seats {need} students with exactly {n_lefty} at left-handed desks. "
                  "Relax [plan] settings in exam/exam_config.toml.")
     df["exam_plan"] = False; df.loc[res["seats"], "exam_plan"] = True
+    if not df[df.seat_id.isin(spare)].exam_plan.all() or len(set(spare)) != df.seat_id.isin(spare).sum():
+        sys.exit(f"ERROR: keep_empty seats {spare} are not all usable seats (reserved row or unknown seat?)")
     df.to_csv(a.out / "exam_plan.csv", index=False)
     sel = df[df.exam_plan]
-    print(f"seats used: {len(sel)} (need {need})  left-handed desks used: {int(sel.left_handed.sum())}  "
+    print(f"seats used: {len(sel)} (need {need}{f', incl. {len(spare)} kept empty' if spare else ''})  left-handed desks used: {int(sel.left_handed.sum())}  "
           f"aisle-end repeats: {res['repeats']}  seats given up: {res['given_up']}  "
           f"'avoid' rows {'USED' if used_avoid_rows else 'left empty'}  -> {a.out / 'exam_plan.csv'}")
     for sec, lab in res["labels"].items():

@@ -1,0 +1,47 @@
+# Exam configuration for the COS126 Fall 2026 FINAL: re-seat the midterm class.
+#   python run_pipeline.py --data data/real --config exam/final_config.toml
+# Same room rules as exam_config.toml, plus the [final] rules applied by exam/shuffle_midterm_final.py.
+
+[exam]
+course = "COS126 Final, Fall 2026"     # printed at the top of the handout and in page footers
+room_title = "McCosh 50 Seating"       # title on every chart
+extra_room = "McCosh 60"               # where students in the accommodations list take the exam
+seed = 0                               # random seed for the shuffle (same seed -> same assignment)
+out_suffix = "-final"                  # outputs go to output/<data dir name>-final/ (keeps the midterm outputs)
+assign = "exam/shuffle_midterm_final.py"   # assignment step used by run_pipeline.py
+
+[inputs]                               # file names inside the data directory
+enroll = "enroll2.txt"                 # roster for the final (drops removed); midterm: enroll1.txt
+accommodations = "accommodations2.txt" # final list; midterm: accommodations1.txt
+lefty = "lefty.txt"
+
+[final]
+midterm_seats = "midterm_roster_seated.csv"   # who sat where at the midterm (netid, ..., Seat)
+# Students who must sit at the front of the main floor (rows front_from_row, front_from_row + 1, ...
+# as many rows as needed). One "netid  First Last" per line; # comments allowed. The name is used
+# to recover a mistyped netid when it matches exactly one student. Accommodations take priority:
+# a front-list student who is in the accommodations list goes to the extra room. Repeats are fine.
+front_lists = ["final-front-af.txt", "final-front-mh.txt"]
+front_from_row = 2
+balcony_to_main = true                 # midterm balcony students sit on the main floor at the final
+
+[plan]
+# Same as exam_config.toml, plus excluded_seats.
+reserved_rows = [                      # entries name a level (all its sections) or one section
+  { level = "Main", row = 1 },         # late arrivals
+  { section = "Main Center", row = 11 },   # beside the AV booth: left empty for the final
+  { section = "Main Center", row = 12 },   # (overflow for late arrivals if row 1 fills)
+  { section = "Main Center", row = 13 },
+]
+avoid_rows_if_possible = [
+  { section = "Main Center", row = 13 },
+]
+booth_split_rows = [11, 12, 13]
+fixed_patterns = [
+  { section = "Main Center", row = 11, group = "right", side = "R" },   # keep W empty (handedness unverified)
+  { section = "Main Center", row = 12, group = "right", side = "R" },
+  { section = "Main Right", row = 2, group = "full", side = "R" },      # B, D, F... (as in the earlier drafts; MR-2-F is a normal seat)
+]
+excluded_seats = ["ML-12-D"]           # the lone left-handed desk in Main Left (beside a pillar): nobody sits here
+keep_empty = ["ML-2-A", "ML-2-C", "ML-2-E"]   # always planned, never assigned: spares near the front for late arrivals
+max_seats_given_up = 1
