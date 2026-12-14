@@ -81,7 +81,7 @@ Steps (each script takes `--data DIR` and optional `--out DIR`, default `output/
 | 2 | `plan_seats.py` | `exam_plan.csv` = `seats.csv` + boolean `exam_plan` |
 | 3 | `assign_seats.py` | `students_seated.csv` = students + `Seat` (seeded shuffle; blank for the extra room) |
 | 4 | `make_charts.py` | `charts/overview.svg`, `charts/lefthanded.svg`, `charts/assigned.svg`, `seats/<seat_id>.svg` |
-| 5 | `make_pdfs.py` | `pdf/handout.pdf`, `pdf/seat_charts.pdf`, `pdf/seat_pdfs.zip` |
+| 5 | `make_pdfs.py` | `deliverables/seating_chart.pdf`, `deliverables/seat_pdfs.zip`, `deliverables/students_seated.csv` (a copy) |
 
 `run_pipeline.py` runs them in order.
 
@@ -102,11 +102,13 @@ plan seats, with 30 aisle-end repeats.
 
 ### Outputs
 
-* `handout.pdf`: course header; overall chart; assigned-seats chart (left-handed desks inverted:
+Everything meant for other people is in `<out>/deliverables/`; the rest of `<out>/` is working files.
+
+* `seating_chart.pdf`: course header; overall chart; assigned-seats chart (left-handed desks inverted:
   assigned in color, unused in gray); all students by name; all students by seat; one example seat
   chart per section (seats picked with the config seed).
-* `seat_charts.pdf`: overall chart, left-handed map, and one page per seat (bookmarked by section).
 * `seat_pdfs.zip`: one Letter-size PDF per seat, `<seat_id>.pdf`, e.g. for emailing each student their seat.
+* `students_seated.csv`: every student with their assigned seat (blank seat for students in another room).
 
 All pages are US Letter portrait with 1/2" margins.
 
@@ -117,7 +119,9 @@ desks as before, ML-12-D left empty (`excluded_seats`), students on the front li
 (accommodations take priority over the front lists),
 and everyone who sat in the balcony at the midterm moved to the main floor. Inputs (in `data/real/`):
 `enroll2.txt`, `accommodations2.txt`, `lefty.txt`, `midterm_roster_seated.csv`, `final-front-*.txt`
-(the midterm's are `enroll1.txt` and `accommodations1.txt`). Extra room for the final: McCosh 60.
+(the midterm's are `enroll1.txt` and `accommodations1.txt`), and `early.txt`. Other rooms for the final:
+McCosh 60 (accommodations) and CS 301 (`early.txt`, early exam). Seats in `[plan] keep_empty` are
+planned but left vacant, for late arrivals.
 
 ```bash
 python run_pipeline.py --data data/real --config exam/final_config.toml   # -> output/real-final/
@@ -133,7 +137,7 @@ assignment step). Details and open questions: `FINAL_EXAM_NOTES.md`.
 3. If anything changed in the room (or MC-11-W / MC-12-W have been checked), update `room/room_config.toml`
    and re-run `python room/extract_seats.py` (needs the drawing).
 4. `python -m pytest -q`, then `python run_pipeline.py --data data/real`.
-5. Look at `output/real/pdf/handout.pdf` and spot-check a few seat charts.
+5. Look at `output/real/deliverables/seating_chart.pdf` and spot-check a few seat charts.
 
 ## Reproducibility and privacy
 

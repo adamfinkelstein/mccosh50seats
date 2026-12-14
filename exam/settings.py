@@ -30,5 +30,17 @@ def room_seats():
     import pandas as pd
     return pd.read_csv(ROOT / "room" / "seats.csv")
 
+def other_rooms(cfg):
+    """Special value -> room for students who take the exam outside the main room."""
+    E = cfg["exam"]
+    return {"Accom": E["extra_room"]} | ({"Early": E["early_room"]} if "early_room" in E else {})
+
+def assigned_plan(out):
+    """exam_plan.csv with keep_empty seats marked unused: the seats students actually get (charts, PDFs)."""
+    import pandas as pd
+    plan = pd.read_csv(out / "exam_plan.csv")
+    plan.loc[plan.seat_id.isin(load_config()["plan"].get("keep_empty", [])), "exam_plan"] = False
+    return plan
+
 def room_geometry():
     return json.load(open(ROOT / "room" / "room_geometry.json"))

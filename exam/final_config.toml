@@ -6,6 +6,7 @@
 course = "COS126 Final, Fall 2026"     # printed at the top of the handout and in page footers
 room_title = "McCosh 50 Seating"       # title on every chart
 extra_room = "McCosh 60"               # where students in the accommodations list take the exam
+early_room = "CS 301"                  # where students in the early list take the exam (early)
 seed = 0                               # random seed for the shuffle (same seed -> same assignment)
 out_suffix = "-final"                  # outputs go to output/<data dir name>-final/ (keeps the midterm outputs)
 assign = "exam/shuffle_midterm_final.py"   # assignment step used by run_pipeline.py
@@ -14,6 +15,7 @@ assign = "exam/shuffle_midterm_final.py"   # assignment step used by run_pipelin
 enroll = "enroll2.txt"                 # roster for the final (drops removed); midterm: enroll1.txt
 accommodations = "accommodations2.txt" # final list; midterm: accommodations1.txt
 lefty = "lefty.txt"
+early = "early.txt"                    # students taking the final early (early_room)
 
 [final]
 midterm_seats = "midterm_roster_seated.csv"   # who sat where at the midterm (netid, ..., Seat)
@@ -43,5 +45,6 @@ fixed_patterns = [
   { section = "Main Right", row = 2, group = "full", side = "R" },      # B, D, F... (as in the earlier drafts; MR-2-F is a normal seat)
 ]
 excluded_seats = ["ML-12-D"]           # the lone left-handed desk in Main Left (beside a pillar): nobody sits here
-keep_empty = ["ML-2-A", "ML-2-C", "ML-2-E"]   # always planned, never assigned: spares near the front for late arrivals
+keep_empty = ["ML-2-A", "ML-2-C", "ML-2-E",    # always planned, never assigned: spares near the front for late arrivals
+              "MC-2-F", "MC-2-H"]
 max_seats_given_up = 1

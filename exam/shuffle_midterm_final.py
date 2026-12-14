@@ -9,8 +9,8 @@ seats and the front lists named in [final]. Seats are drawn at random (seeded) s
 
   * left-handed students get the plan's left-handed desks, and no one else sits at one;
   * front-list students sit in main-floor rows front_from_row, front_from_row+1, ... (as few rows as
-    hold them; everyone else fills the rest of those rows). Accommodations take priority over the
-    front lists: a student on both goes to the extra room. Names repeated in the lists are fine;
+    hold them; everyone else fills the rest of those rows). Other rooms (accommodations, early exam)
+    take priority over the front lists. Names repeated in the lists are fine;
   * students who sat in the balcony at the midterm sit on the main floor (balcony_to_main);
   * everyone else is placed at random in the seats that are left;
   * planned seats listed in keep_empty stay unassigned (spares, e.g. for late arrivals).
@@ -21,7 +21,7 @@ again at the end. Also writes <out>/midterm_vs_final.csv (netid, midterm seat, f
 """
 import csv, random, sys
 import pandas as pd
-from settings import args, load_config
+from settings import args, load_config, other_rooms
 
 def read_front_lists(paths, roster):
     """netids from the front lists; a netid not in the roster is recovered from the name if unique."""
@@ -64,7 +64,7 @@ def fill(rng, students, pool, taken, label):
 def check(st, plan, seat_of, front, balcony, front_seats, excluded):
     lh = set(plan[plan.left_handed].seat_id); main = set(plan[plan.level == "Main"].seat_id)
     seated = {n: s for n, s in seat_of.items() if s}
-    room = st.netid[st.Special != "Accom"]
+    room = st.netid[~st.Special.isin(other_rooms(load_config()))]
     assert set(seated) == set(room) and len(set(seated.values())) == len(seated), "everyone in the room, one seat each"
     assert set(seated.values()) <= set(plan.seat_id), "only planned seats"
     lefty = set(st.netid[st.Special == "Left"])
@@ -84,9 +84,10 @@ def main():
     level = dict(zip(full.seat_id, full.level))
     mid = read_midterm_seats(a.data / F["midterm_seats"])
     front, notes = read_front_lists([a.data / f for f in F["front_lists"]], st)
-    accom, lefty = set(st.netid[st.Special == "Accom"]), set(st.netid[st.Special == "Left"])
+    rooms = other_rooms(cfg); room_of = dict(zip(st.netid, st.Special.map(rooms)))
+    accom, lefty = set(st.netid[st.Special.isin(rooms)]), set(st.netid[st.Special == "Left"])   # accom: not in the main room
     for n in front:
-        if n in accom: notes.append(f"front-list student {n} takes the exam in {cfg['exam']['extra_room']} (accommodations take priority over the front list)")
+        if n in accom: notes.append(f"front-list student {n} takes the exam in {room_of[n]} (other rooms take priority over the front list)")
     front = [n for n in front if n not in accom]
     balcony = [n for n in st.netid if F.get("balcony_to_main") and level.get(mid.get(n, ""), "") == "Balcony" and n not in accom]
     new = [n for n in st.netid if n not in mid]
@@ -119,7 +120,7 @@ def main():
 
     lv = st.Seat.map(lambda s: level.get(s, "extra room"))
     for n in notes: print("NOTE:", n)
-    print(f"seated {(st.Seat != '').sum()} students (seed {cfg['exam']['seed']}); {len(accom)} in extra room; "
+    print(f"seated {(st.Seat != '').sum()} students (seed {cfg['exam']['seed']}); " + ", ".join(f"{(st.Special == k).sum()} in {r}" for k, r in rooms.items()) + "; "
           f"{len(plan) - (st.Seat != '').sum()} other spare plan seat(s); kept empty: {', '.join(keep_empty) or 'none'}  -> {a.out / 'students_seated.csv'}")
     print(f"  main floor {(lv == 'Main').sum()}, balcony {(lv == 'Balcony').sum()}; "
           f"{len(balcony)} midterm-balcony students all on the main floor; {len(new)} not in the midterm file")

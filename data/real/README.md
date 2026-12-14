@@ -9,7 +9,7 @@ Everything in this directory except this README is ignored by git. Put the real 
 | `lefty.txt` | netids of students who need a left-handed desk, one per line; `#` starts a comment |
 
 **Fall 2026:** the midterm inputs are `enroll1.txt` and `accommodations1.txt` (renamed 2026-12-14), and
-the final uses `enroll2.txt`, `accommodations2.txt`, `midterm_roster_seated.csv` and `final-front-*.txt`
+the final uses `enroll2.txt`, `accommodations2.txt`, `early.txt` (CS 301), `midterm_roster_seated.csv` and `final-front-*.txt`
 with `--config exam/final_config.toml` (see `FINAL_EXAM_NOTES.md`). The default `exam_config.toml`
 still expects `enroll.txt` / `accommodations.txt`, so for a new exam either use those names or set
 `[inputs]` in the config; `tools/make_fake_data.py` also reads `enroll.txt` and `accommodations.txt`.

@@ -8,7 +8,7 @@ midterm. **First draft implemented 2026-12-13:** `exam/shuffle_midterm_final.py`
 python run_pipeline.py --data data/real --config exam/final_config.toml
 ```
 
-Outputs go to `output/real-final/`, so the midterm outputs in `output/real/` are left alone.
+Outputs go to `output/real-final/`, so the midterm outputs in `output/real/` are left alone. The files to hand out are in `output/real-final/deliverables/`.
 
 **Privacy:** this file is in a public repository. It has counts only, never names or netids; real
 lists stay in `data/real/`.
@@ -86,25 +86,27 @@ lists stay in `data/real/`.
   - Accommodations students are skipped, with a NOTE (accommodations take priority over front).
 * **Steps 4–5** are the usual charts and PDFs. The course line reads "COS126 Final, Fall 2026".
 
-## Current result (seed 0, 2026-12-14, third version)
+## Current result (seed 0, 2026-12-14, fourth version)
 
 Changes:
-* **Accommodations for the final are in `accommodations2.txt`: 5 students** (the midterm's 3 + 2 new). The extra room
-  is **McCosh 60** (it was JRR-A17 at the midterm).
-* Both new accommodations students are on the lefty list. **Accommodations take priority** over the
-  lefty list too: `build_students.py` marks them Accom with a NOTE (it used to stop with an error).
+* **Early exam:** 2 students take the final early in **CS 301** (`data/real/early.txt`; `[inputs] early`,
+  `[exam] early_room`). Their Special is "Early", and the seating chart PDF lists them with "CS 301" and no seat.
+  Priority across the lists is early > accommodations > lefty / front. One of the two early students was on the lefty list,
+  and both were on the front lists. A shared `other_rooms()` (in `settings.py`) maps Accom → McCosh 60 and Early → CS 301,
+  and every step uses it.
+* **Vacant seats:** ML-2-A, ML-2-C, ML-2-E, MC-2-F and MC-2-H (`[plan] keep_empty`). They are planned but never assigned,
+  and they show gray in the charts.
+* **Accommodations:** `accommodations2.txt`, 5 students in **McCosh 60**. Accommodations take priority over the lefty list.
 * As before: MC rows 11–13 are empty (overflow for late arrivals).
-* **Spare seats for late arrivals: ML-2-A, ML-2-C and ML-2-E** (`[plan] keep_empty`, changed from MR-2-F on 2026-12-14).
-  The planner always includes keep_empty seats and counts them on top of the students, and the
-  shuffle leaves them unassigned. MR-2-F is now a normal seat.
 
 Result:
-* 216 students: 211 in the room, 5 in McCosh 60. 214 planned seats: 211 students + the 3 ML row 2 spares.
-* Main floor 162, balcony 49 (the balcony is full). All 48 midterm-balcony students are on the main floor. 1 student has the same seat as at the midterm.
-* Changing the spare seats re-ran the seeded shuffle, so this draw differs from the earlier drafts.
-* 25 front-list students are in main rows 2–4. 1 front-list student is in accommodations.
-* 12 left-handed students are at 12 left-handed desks, and no one else is. Main row 1, MC rows 11–13,
-  ML-12-D and ML-2-A/C/E are empty. An independent check found no two adjacent seats used. 13 tests pass.
+* 216 students: 209 in McCosh 50, 5 in McCosh 60, 2 in CS 301. 214 planned seats: 209 students + 5 vacant.
+* Main floor 160, balcony 49 (the balcony is full). All 46 still-seated midterm-balcony students are on the main floor.
+  3 students have the same seat as at the midterm.
+* 23 front-list students are in main rows 2–4 (26 on the lists: 1 is in McCosh 60 and 2 are in CS 301).
+* 11 left-handed students are at 11 left-handed desks, and no one else is. Main row 1, MC rows 11–13
+  and ML-12-D are empty. An independent check found no two adjacent seats used. 13 tests pass.
+* Each change re-runs the seeded shuffle, so seats differ from the earlier drafts.
 * The plan is not a subset of the midterm seats: the planner re-optimizes rows. Adam chose to keep it that way.
 
 ## Open questions / next

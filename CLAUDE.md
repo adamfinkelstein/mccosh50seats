@@ -34,7 +34,7 @@ re-extraction left `room/seats.csv` byte-identical. It is on GitHub as `adamfink
    - `students: 225  accommodations: 3  left-handed: 14  to seat in the room: 222`
    - `seats used: 222 (need 222)  left-handed desks used: 14  aisle-end repeats: 30  seats given up: 1  'avoid' rows left empty`
    - `wrote 3 charts and 222 seat charts` with **no** `WARNING` line
-   - `handout.pdf (18 pages), seat_charts.pdf (224 pages), seat_pdfs.zip (222 files)`
+   - `seating_chart.pdf (18 pages), seat_pdfs.zip (222 files), students_seated.csv (225 students)`
 6. (Historical: since 2026-12-14 the real midterm files are named `enroll1.txt` / `accommodations1.txt`;
    see `data/real/README.md`.) If `data/real/` contains `enroll.txt`, `accommodations.txt` and `lefty.txt`, also run
    `python run_pipeline.py --data data/real`. The summary numbers should match step 5 (same
@@ -44,7 +44,7 @@ re-extraction left `room/seats.csv` byte-identical. It is on GitHub as `adamfink
 8. Report back to the owner what you ran and whether every expected number matched. If something
    differs, stop and describe it rather than "fixing" outputs.
 
-Open a couple of outputs to sanity-check visually: `output/sample/pdf/handout.pdf` (18 pages:
+Open a couple of outputs to sanity-check visually: `output/sample/deliverables/seating_chart.pdf` (18 pages:
 two charts, tables by name and by seat, then one example seat chart per section) and one or two `output/sample/seats/*.svg`.
 
 ## Then: prepare the GitHub repository (only when the owner asks)

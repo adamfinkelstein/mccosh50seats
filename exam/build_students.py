@@ -7,12 +7,13 @@ Inputs (in the data directory; names set in exam/exam_config.toml):
   enroll.txt          one student per line:  YY/Last/First/Precept/netid/ID/
   accommodations.txt  netids of students taking the exam in the extra room
   lefty.txt           netids of students who need a left-handed desk
+  early.txt           optional ([inputs] early): netids of students taking the exam early ([exam] early_room)
 Output: <out>/students.csv with columns netid,last,first,precept,year,Special
-  (Special is "", "Left" or "Accom"). Accommodations take priority: a student on both lists is
-  "Accom" (no desk needed in the room), with a NOTE. Stops with an error on any other inconsistency.
+  (Special is "", "Left", "Accom" or "Early"). Priority: early, then accommodations, then lefty; a
+  student on more than one list gets the first, with a NOTE. Stops with an error on any other inconsistency.
 """
 import csv, collections, sys
-from settings import args, load_config
+from settings import args, load_config, other_rooms
 
 def read_netids(path):
     ids = []
@@ -22,7 +23,7 @@ def read_netids(path):
     return ids
 
 def main():
-    a = args(__doc__.splitlines()[0]); cfg = load_config()["inputs"]
+    a = args(__doc__.splitlines()[0]); cfg = load_config()["inputs"]; rooms = other_rooms(load_config())
     students, errors = [], []
     for i, line in enumerate(open(a.data / cfg["enroll"], encoding="utf-8"), 1):
         s = line.strip()
@@ -36,23 +37,24 @@ def main():
     dups = [n for n, c in collections.Counter(s["netid"] for s in students).items() if c > 1]
     if dups: errors.append(f"duplicate netids in roster: {dups}")
     acc, left = read_netids(a.data / cfg["accommodations"]), read_netids(a.data / cfg["lefty"])
-    for label, ids in (("accommodations", acc), ("lefty", left)):
+    early = read_netids(a.data / cfg["early"]) if "early" in cfg else []
+    for label, ids in (("accommodations", acc), ("lefty", left), ("early", early)):
         unknown = [n for n in ids if n not in by_id]
         if unknown: errors.append(f"{label} list has netids not in the roster: {unknown}")
         d = [n for n, c in collections.Counter(ids).items() if c > 1]
         if d: errors.append(f"{label} list repeats netids: {d}")
-    both = sorted(set(acc) & set(left))
     if errors:
         sys.exit("ERROR building students.csv:\n  " + "\n  ".join(errors))
-    for n in acc: by_id[n]["Special"] = "Accom"
-    for n in left:
-        if n not in acc: by_id[n]["Special"] = "Left"
-    for n in both: print(f"NOTE: {n} is on both the accommodations and lefty lists: takes the exam in the extra room")
+    for label, ids, special in (("lefty", left, "Left"), ("accommodations", acc, "Accom"), ("early", early, "Early")):
+        for n in ids:
+            if by_id[n]["Special"]: print(f"NOTE: {n} is on the {label} list too: takes the exam in {rooms[special]}")
+            by_id[n]["Special"] = special
     with open(a.out / "students.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["netid", "last", "first", "precept", "year", "Special"])
         w.writeheader(); w.writerows(students)
-    print(f"students: {len(students)}  accommodations: {len(acc)}  left-handed: {len(set(left) - set(acc))}  "
-          f"to seat in the room: {len(students) - len(acc)}  -> {a.out / 'students.csv'}")
+    n = collections.Counter(s["Special"] for s in students)
+    print(f"students: {len(students)}  accommodations: {n['Accom']}  " + (f"early: {n['Early']}  " if early else "") +
+          f"left-handed: {n['Left']}  to seat in the room: {len(students) - n['Accom'] - n['Early']}  -> {a.out / 'students.csv'}")
 
 if __name__ == "__main__":
     main()

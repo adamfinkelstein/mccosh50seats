@@ -15,7 +15,7 @@ over the rows of each section, then combining sections.
 """
 import itertools, sys
 import pandas as pd
-from settings import args, load_config, room_seats
+from settings import args, load_config, room_seats, other_rooms
 
 def solve(df, P, n_lefty, need, avoid):
     booth = set(P["booth_split_rows"])
@@ -103,7 +103,7 @@ def solve(df, P, n_lefty, need, avoid):
 def main():
     a = args(__doc__.splitlines()[0]); P = load_config()["plan"]
     df = room_seats(); st = pd.read_csv(a.out / "students.csv", dtype=str, keep_default_na=False)
-    n_lefty = int((st.Special == "Left").sum()); need = int((st.Special != "Accom").sum())
+    n_lefty = int((st.Special == "Left").sum()); need = int((~st.Special.isin(other_rooms(load_config()))).sum())
     spare = P.get("keep_empty", []); need += len(spare)
     if df[df.seat_id.isin(spare)].left_handed.any(): sys.exit(f"ERROR: keep_empty must not include left-handed desks: {spare}")
     if n_lefty > int(df.left_handed.sum()): sys.exit(f"ERROR: {n_lefty} left-handed students but only {int(df.left_handed.sum())} left-handed desks")

@@ -3,18 +3,20 @@
 
     python exam/make_pdfs.py --data data/sample
 
-<out>/pdf/handout.pdf          course header; overview chart; assigned-seats chart; students sorted by
-                               name; students sorted by seat (extra-room students listed last); one
-                               example seat chart per section (seats drawn with the config seed)
-<out>/pdf/seat_charts.pdf      overview, left-handed map, then one page per planned seat (bookmarked)
-<out>/pdf/seat_pdfs.zip        one single-page PDF per planned seat, named <seat_id>.pdf
+Everything meant for other people goes in <out>/deliverables/:
+
+seating_chart.pdf      course header; overview chart; assigned-seats chart; students sorted by name;
+                       students sorted by seat (other-room students listed last, by room); one example
+                       seat chart per section (seats drawn with the config seed)
+seat_pdfs.zip          one single-page PDF per assigned seat, named <seat_id>.pdf, to send to students
+students_seated.csv    a copy of <out>/students_seated.csv: every student with their seat (or room)
 
 If the data directory has a notice.txt (data/sample/ does: the names are fake), its text is printed in
 red under the subtitle of the handout's student tables.
 
 All pages are US Letter portrait with 1/2" margins; charts are vector (SVG -> PDF via cairosvg).
 """
-import io, random, zipfile
+import io, random, shutil, zipfile
 import cairosvg, pandas as pd
 from pypdf import PdfReader, PdfWriter, PageObject, Transformation
 from reportlab.lib import colors
@@ -23,7 +25,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
-from settings import args, load_config
+from settings import args, load_config, assigned_plan, other_rooms
 
 PW, PH, M = 612, 792, 36          # Letter, points; 1/2" margins
 SECTIONS = ["Main Left", "Main Center", "Main Right", "Balcony Left", "Balcony Center", "Balcony Right"]
@@ -51,8 +53,8 @@ def finish(w, path, title):
     w.compress_identical_objects(remove_identicals=True, remove_orphans=True)
     w.add_metadata({"/Title": title}); w.write(path)
 
-def table_pages(df, cols, title, subtitle, footer_txt, first_page_no, course, extra_room, notice=""):
-    note = lambda x: {"Left": "Left-handed desk", "Accom": extra_room}.get(x, "")
+def table_pages(df, cols, title, subtitle, footer_txt, first_page_no, course, rooms, notice=""):
+    note = lambda x: ({"Left": "Left-handed desk"} | rooms).get(x, "")
     hdr = {"last": "Last", "first": "First", "netid": "NetID", "precept": "Precept", "Seat": "Seat"}
     widths = {"last": 1.75, "first": 1.55, "netid": 0.75, "precept": 0.7, "Seat": 0.85}
     rows = [["#"] + [hdr[c] for c in cols] + ["Notes"]]
@@ -68,7 +70,7 @@ def table_pages(df, cols, title, subtitle, footer_txt, first_page_no, course, ex
     for i in range(1, len(rows)):
         if i % 2 == 0: ts.append(("BACKGROUND", (0, i), (-1, i), colors.HexColor("#F3F3F3")))
         if rows[i][-1] == "Left-handed desk": ts.append(("TEXTCOLOR", (-1, i), (-1, i), colors.HexColor("#1B7F4B")))
-        if rows[i][-1] == extra_room: ts.append(("TEXTCOLOR", (1, i), (-1, i), colors.HexColor("#9A3412")))
+        if rows[i][-1] in rooms.values(): ts.append(("TEXTCOLOR", (1, i), (-1, i), colors.HexColor("#9A3412")))
     t.setStyle(TableStyle(ts))
     st = getSampleStyleSheet()
     H = ParagraphStyle("h", parent=st["Title"], fontName="Helvetica-Bold", fontSize=18, spaceAfter=4)
@@ -85,26 +87,28 @@ def table_pages(df, cols, title, subtitle, footer_txt, first_page_no, course, ex
 
 def main():
     a = args(__doc__.splitlines()[0]); cfg = load_config()["exam"]
-    course, extra = cfg["course"], cfg["extra_room"]
-    out = a.out / "pdf"; out.mkdir(exist_ok=True)
-    plan = pd.read_csv(a.out / "exam_plan.csv")
+    course, rooms = cfg["course"], other_rooms(load_config()); away = " and ".join(rooms.values())
+    out = a.out / "deliverables"; out.mkdir(exist_ok=True)
+    plan = assigned_plan(a.out)   # keep_empty spares count as unused
     planned = plan[plan.exam_plan].copy(); planned["so"] = planned.section.map(SECTIONS.index)
     planned = planned.sort_values(["so", "row", "seat"])
 
-    # handout
+    # seating chart (the overview handout)
     r = pd.read_csv(a.out / "students_seated.csv", dtype=str, keep_default_na=False)
     r = r.merge(plan[["seat_id", "section", "row", "seat"]], how="left", left_on="Seat", right_on="seat_id")
-    r["so"] = r.section.map(lambda s: SECTIONS.index(s) if isinstance(s, str) else 99)
+    order = {k: 99 + i for i, k in enumerate(rooms)}   # other-room students last, grouped by room
+    r["so"] = [SECTIONS.index(s) if isinstance(s, str) else order.get(sp, 99) for s, sp in zip(r.section, r.Special)]
     by_name = r.sort_values(["last", "first"], key=lambda c: c.str.lower()).reset_index(drop=True)
     by_seat = r.sort_values(["so", "row", "seat", "last", "first"]).reset_index(drop=True)
-    n_seat, n_l, n_a = (r.Seat != "").sum(), (r.Special == "Left").sum(), (r.Special == "Accom").sum()
+    n_seat, n_l = (r.Seat != "").sum(), (r.Special == "Left").sum()
     nf = a.data / "notice.txt"; notice = nf.read_text(encoding="utf-8").strip() if nf.exists() else ""
-    summary = f"{len(r)} students: {n_seat} seated in the room ({n_l} at left-handed desks); {n_a} in {extra}."
+    summary = f"{len(r)} students: {n_seat} seated in the room ({n_l} at left-handed desks); " + \
+              "; ".join(f"{(r.Special == k).sum()} in {room}" for k, room in rooms.items()) + "."
     A = table_pages(by_name, ["last", "first", "netid", "precept", "Seat"], "Seat Assignments by Student",
-                    f"{course}. Sorted by last name, first name. {summary}", "sorted by last name", 3, course, extra, notice)
+                    f"{course}. Sorted by last name, first name. {summary}", "sorted by last name", 3, course, rooms, notice)
     B = table_pages(by_seat, ["Seat", "last", "first", "netid", "precept"], "Seat Assignments by Seat",
-                    f"{course}. Sorted by section (ML, MC, MR, BL, BC, BR), row, seat. Students in {extra} listed last.",
-                    "sorted by seat", 3 + len(A), course, extra, notice)
+                    f"{course}. Sorted by section (ML, MC, MR, BL, BC, BR), row, seat. Students in {away} listed last.",
+                    "sorted by seat", 3 + len(A), course, rooms, notice)
     rng = random.Random(cfg["seed"])
     examples = [(sec, rng.choice(sorted(r.Seat[r.section == sec]))) for sec in SECTIONS if (r.section == sec).any()]
     w = PdfWriter()
@@ -118,26 +122,16 @@ def main():
         w.add_page(svg_page(a.out / "seats" / f"{seat}.svg", f"Example seat chart: {sec}", len(w.pages) + 1))
         w.add_outline_item(seat, len(w.pages) - 1, parent=ex)
     n_handout = len(w.pages)
-    finish(w, out / "handout.pdf", f"{course}: seat assignments")
-
-    # combined seat charts with bookmarks
-    w = PdfWriter(); w.add_page(svg_page(a.out / "charts" / "overview.svg")); w.add_outline_item("Overall map", 0)
-    w.add_page(svg_page(a.out / "charts" / "lefthanded.svg")); w.add_outline_item("Left-handed desks", 1)
-    parents = {}
-    for s in planned.itertuples():
-        w.add_page(svg_page(a.out / "seats" / f"{s.seat_id}.svg")); n = len(w.pages) - 1
-        if s.section not in parents: parents[s.section] = w.add_outline_item(s.section, n)
-        w.add_outline_item(s.seat_id, n, parent=parents[s.section])
-    w.page_mode = "/UseOutlines"
-    finish(w, out / "seat_charts.pdf", f"{course}: seat charts")
+    finish(w, out / "seating_chart.pdf", f"{course}: seat assignments")
 
     # one PDF per seat, zipped
     with zipfile.ZipFile(out / "seat_pdfs.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for s in planned.itertuples():
             w = PdfWriter(); w.add_page(svg_page(a.out / "seats" / f"{s.seat_id}.svg"))
             b = io.BytesIO(); finish(w, b, f"{cfg['room_title']}: seat {s.seat_id}"); z.writestr(f"{s.seat_id}.pdf", b.getvalue())
-    print(f"handout.pdf ({n_handout} pages), seat_charts.pdf ({2 + len(planned)} pages), "
-          f"seat_pdfs.zip ({len(planned)} files) -> {out}")
+    shutil.copyfile(a.out / "students_seated.csv", out / "students_seated.csv")
+    print(f"seating_chart.pdf ({n_handout} pages), seat_pdfs.zip ({len(planned)} files), "
+          f"students_seated.csv ({len(r)} students) -> {out}")
 
 if __name__ == "__main__":
     main()
